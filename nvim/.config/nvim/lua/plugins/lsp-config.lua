@@ -54,10 +54,15 @@ return {
         dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig", "hrsh7th/cmp-nvim-lsp" },
         opts = {
             -- rust_analyzer comes from rustup, so it is not installed through mason.
-            ensure_installed = {
+            -- Mason has no arm64 build of clangd, and omnisharp is not wanted on the Pi.
+            -- On arm64, clangd comes from apt (`sudo apt install clangd`).
+            ensure_installed = vim.tbl_filter(function(name)
+                local arm64 = vim.uv.os_uname().machine == "aarch64"
+                return not (arm64 and (name == "clangd" or name == "omnisharp"))
+            end, {
                 "lua_ls", "vimls", "html", "htmx", "ts_ls", "gopls", "zls",
                 "bashls", "clangd", "omnisharp", "pyright", "ruff",
-            },
+            }),
             automatic_enable = false, -- enabled explicitly below
         },
         config = function(_, opts)

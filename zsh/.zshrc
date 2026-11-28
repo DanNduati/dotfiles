@@ -19,7 +19,9 @@ path=(
 # --- Oh My Zsh ----------------------------------------------------------------
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell"
-zstyle ':omz:update' mode reminder
+zstyle ':omz:update' mode disabled   # no update check on every start; run `omz update` manually
+DISABLE_AUTO_UPDATE=true
+ZSH_DISABLE_COMPFIX=true             # skip the compaudit insecure-dir scan (~20ms)
 plugins=(git python docker-compose zsh-autosuggestions)
 
 HISTSIZE=50000
@@ -51,9 +53,14 @@ alias cubeide="/opt/st/stm32cubeide_1.16.1/stm32cubeide"
 
 # --- Language toolchains (lazy where it matters for startup time) -------------
 # pyenv: --no-rehash skips regenerating shims on every shell start
+# Lazy: only shims + bin go on PATH now; the full `pyenv init` (~40ms) runs on first `pyenv` call.
 export PYENV_ROOT="$HOME/.pyenv"
-command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init - --no-rehash zsh)"
+path=($PYENV_ROOT/shims $PYENV_ROOT/bin $path)
+pyenv() {
+    unfunction pyenv
+    eval "$(command pyenv init - --no-rehash zsh)"
+    pyenv "$@"
+}
 
 # nvm: loaded on first use of the `nvm` command (sourcing it costs ~0.6s per shell)
 export NVM_DIR="$HOME/.nvm"
@@ -100,3 +107,8 @@ fi
 
 # --- Machine-specific settings and secrets (not tracked in git) ---------------
 [ -f ~/.zshrc.local ] && source ~/.zshrc.local
+
+# Ghostty's snap launcher exports this for its own icon rendering; it leaks
+# into every shell it spawns and breaks GTK apps (e.g. CubeIDE) launched
+# from inside it.
+unset GDK_PIXBUF_MODULE_FILE
